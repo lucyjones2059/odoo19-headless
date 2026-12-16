@@ -1,0 +1,102 @@
+# ---------------------------------------------------------------------------
+# Python / virtualenv
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+# Bootstrap JS in the Odoo copies lives under a literal `dist/` dir — the
+# Python `dist/` rule above must not swallow it (it did, 2026-12-15:
+# frontend web UI died with "Tooltip is not defined").
+!frontend/odoo/addons/web/static/lib/bootstrap/js/dist/
+!frontend/odoo/addons/web/static/lib/bootstrap/js/dist/**
+!backend/odoo/addons/web/static/lib/bootstrap/js/dist/
+!backend/odoo/addons/web/static/lib/bootstrap/js/dist/**
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments (project venv is ./venv/odoo19)
+venv/
+.venv/
+env/
+ENV/
+.env/
+.env
+.env.*
+!.env.example
+
+# Environments / secrets — keep local configs out of git
+*.local.conf
+odoo.conf
+
+# ---------------------------------------------------------------------------
+# Test / lint / type-check tooling
+# ---------------------------------------------------------------------------
+.tox/
+.nox/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.log
+nosetests.xml
+junit*.xml
+
+# ---------------------------------------------------------------------------
+# IDE / editor / OS
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------------------
+# Odoo runtime / generated data
+# ---------------------------------------------------------------------------
+filestore/
+# Odoo filestore may live under a data dir; the trees here keep it local
+**/filestore/
+*.pid
+*.log
+
+# Service logs written at workspace root by nohup start commands
+/backend.log
+/frontend.log
+
+# Frontend proxy: generated at boot by frontend_proxy.py
+/frontend/sessions/
+/frontend/.cache/
+/frontend/static_sync/
+# Same runtime dirs if the proxy is ever run from inside frontend/odoo/
+/frontend/odoo/sessions/
+/frontend/odoo/static_sync/
+
+# Generated client dump at workspace root
+/odoo_client.json
+
+# JS tooling inside the Odoo copies (also covered by backend/odoo/.gitignore)
+node_modules/
+package-lock.json
+
+# Misc generated
+*.orig
+*.bak
