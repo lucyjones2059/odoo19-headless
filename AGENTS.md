@@ -19,9 +19,10 @@ Guidance for any agent working in this repo. Verified 2026-12-15.
 The original single Odoo 19 tree was split into two working copies:
 
 ```
-/home/kiserp/workspace/odoo19/        <- workspace root, git repo
+/home/kiserp/workspace/odoo19-headless/  <- workspace root, git repo
 ├── backend/                          <- port 8069, owns the database
 │   ├── console.conf                  http_port=8069, db_list=True
+│   ├── .env                          gitignored: PG*, ODOO_ADMIN_PASSWD, FRONTEND_API_SECRET
 │   ├── odoo/                         trimmed Odoo 19 server tree (~14 MB):
 │   │                                 framework Python + installed addons'
 │   │                                 Python/data/views/security/static.
@@ -40,6 +41,7 @@ The original single Odoo 19 tree was split into two working copies:
 │                                     tarball no longer exists — see todo #9)
 ├── frontend/                         <- port 9090, no database
 │   ├── console.conf                  http_port=9090, db_list=False
+│   ├── .env                          gitignored: FRONTEND_API_SECRET, ODOO_BACKEND_URL
 │   ├── frontend_proxy.py        static locally, API proxied to 8069
 │   ├── _vendor/                      vendored JS transpiler (todo #14)
 │   ├── odoo/                         trimmed addons tree — UI only (~44 MB,
@@ -53,7 +55,8 @@ The original single Odoo 19 tree was split into two working copies:
 │   ├── sessions/                     frontend session files (generated)
 │   ├── static_sync/                  generated on proxy boot
 │   └── .cache/boot-data.json         generated on proxy boot
-├── venv/odoo19/                      Python venv — see below
+├── venv/odoo-core/                   Python venv — backend (8069); full dep set
+├── venv/odoo-client/                 Python venv — frontend (9090); trimmed dep set
 └── AGENTS.md / .gitignore            this file / root ignore rules
     plan.md, todo.md, issues.md       working notes (untracked)
     odoo_client.json                  generated client dump (gitignored)
@@ -130,13 +133,13 @@ The original single Odoo 19 tree was split into two working copies:
 
 | Item | Value |
 |---|---|
-| Workspace root | `/home/kiserp/workspace/odoo19` |
-| Python venv | `./venv/odoo19` (backend; also runs the frontend). `./venv/frontend19` is a proven frontend-only venv from `frontend/requirements.txt` (5 deps: Werkzeug, MarkupSafe, lxml, libsass, rjsmin — since #14 the frontend needs no Odoo framework). Pinned deps: `backend/requirements.txt` (56), `frontend/requirements.txt` (5). Unused packages (gevent stack, ldap, iot, ofxparse…) were removed 2026-12-15 |
-| Venv python | backend: `/home/kiserp/workspace/odoo19/venv/odoo19/bin/python3` · frontend: `/home/kiserp/workspace/odoo19/venv/frontend19/bin/python3` |
+| Workspace root | `/home/kiserp/workspace/odoo19-headless` |
+| Python venv | `./venv/odoo-core` (backend, 8069; full dep set) + `./venv/odoo-client` (frontend, 9090; trimmed dep set: Werkzeug, MarkupSafe, lxml, libsass, rjsmin — since #14 the frontend needs no Odoo framework). Pinned deps: `backend/requirements.txt` (56), `frontend/requirements.txt` (5). Unused packages (gevent stack, ldap, iot, ofxparse…) were removed 2026-12-15 |
+| Venv python | backend: `/home/kiserp/workspace/odoo19-headless/venv/odoo-core/bin/python3` · frontend: `/home/kiserp/workspace/odoo19-headless/venv/odoo-client/bin/python3` |
 | PostgreSQL | `127.0.0.1:5432` (stays up independently) |
-| DB user / password | via `PGUSER`/`PGPASSWORD` in workspace `.env` (gitignored, local dev only) |
+| DB user / password | via `PGUSER`/`PGPASSWORD` in `backend/.env` (gitignored, local dev only) |
 | Database | `odoo19_backend` |
-| Admin password | via `ODOO_ADMIN_PASSWD` in workspace `.env` (gitignored, local dev only) |
+| Admin password | via `ODOO_ADMIN_PASSWD` in `backend/.env` (gitignored, local dev only) |
 | Backend | port **8069**, `backend/console.conf` |
 | Frontend | port **9090**, `frontend/console.conf` + `frontend_proxy.py` |
 | Web UI entry point | `http://127.0.0.1:9090/web` (use 9090, not 8069) |
@@ -145,8 +148,14 @@ The original single Odoo 19 tree was split into two working copies:
 > ⚠️ The `console.conf` files contain local-dev credentials. Do not push
 > them to a public remote as-is.
 
-> ⚠️ Venv path trap: it is `/home/kiserp/workspace/**odoo19**/venv/odoo19/...`,
-> **not** `/home/kiserp/workspace/venv/odoo19/...` (missing `odoo19`).
+> ⚠️ `.env` is now split per service — `backend/.env` (PG*, `ODOO_ADMIN_PASSWD`,
+> `FRONTEND_API_SECRET`) and `frontend/.env` (`FRONTEND_API_SECRET`,
+> `ODOO_BACKEND_URL`). Source each from its own service folder before
+> launching. `FRONTEND_API_SECRET` must match on both sides or the frontend
+>↔backend auth gate returns 403.
+
+> ⚠️ Venv path trap: backend uses `venv/odoo-core`, frontend uses
+> `venv/odoo-client` — **not** `venv/odoo19` / `venv/frontend19`.
 
 ## Deploy (first-time setup)
 
@@ -157,18 +166,19 @@ Prereqs: Python 3.12, PostgreSQL reachable (default `127.0.0.1:5432`),
 **1. Virtualenvs** (skip creation if they already exist):
 
 ```bash
-cd /home/kiserp/workspace/odoo19
-python3 -m venv venv/odoo19 && venv/odoo19/bin/pip install -r backend/requirements.txt
-python3 -m venv venv/frontend19 && venv/frontend19/bin/pip install -r frontend/requirements.txt
+cd /home/kiserp/workspace/odoo19-headless
+python3 -m venv venv/odoo-core && venv/odoo-core/bin/pip install -r backend/requirements.txt
+python3 -m venv venv/odoo-client && venv/odoo-client/bin/pip install -r frontend/requirements.txt
 ```
 
-**2. Secrets/settings** — one gitignored `.env` at the workspace root,
-sourced into every shell that launches a service (see Start below):
+**2. Secrets/settings** — two gitignored `.env` files, one per service,
+sourced from each service's own folder before launching (see Start below):
 
 ```bash
-cp .env.example .env && chmod 600 .env
-# fill in: FRONTEND_API_SECRET=$(openssl rand -hex 32), PGPASSWORD,
-# ODOO_ADMIN_PASSWD, PGUSER/PGHOST/PGPORT, ODOO_BACKEND_URL
+# backend/.env: PGUSER/PGHOST/PGPORT/PGPASSWORD, ODOO_ADMIN_PASSWD, FRONTEND_API_SECRET
+cp backend/.env.example backend/.env && chmod 600 backend/.env   # if an example exists; otherwise create manually
+# frontend/.env: FRONTEND_API_SECRET (same value as backend), ODOO_BACKEND_URL
+cp frontend/.env.example frontend/.env && chmod 600 frontend/.env  # if an example exists; otherwise create manually
 ```
 
 **3. Database (first deploy only).** Ensure the PG role exists (with
@@ -176,15 +186,15 @@ cp .env.example .env && chmod 600 .env
 from a `.env`-sourced shell:
 
 ```bash
-cd /home/kiserp/workspace/odoo19/backend
-set -a; source ../.env; set +a
-/home/kiserp/workspace/odoo19/venv/odoo19/bin/python3 ./odoo/odoo-bin \
+cd /home/kiserp/workspace/odoo19-headless/backend
+set -a; source .env; set +a
+/home/kiserp/workspace/odoo19-headless/venv/odoo-core/bin/python3 ./odoo/odoo-bin \
   -c console.conf -d odoo19_backend \
   -i base,web,frontend_api,simple_task,muk_web_theme --stop-after-init
 # fresh DB admin user defaults to admin/admin — set your local login
 # (smoke test expects admin/123):
 printf "env['res.users'].search([('login','=','admin')]).write({'password':'123'})\nenv.cr.commit()\n" \
-  | /home/kiserp/workspace/odoo19/venv/odoo19/bin/python3 \
+  | /home/kiserp/workspace/odoo19-headless/venv/odoo-core/bin/python3 \
       ./odoo/odoo-bin shell -c console.conf -d odoo19_backend
 ```
 
@@ -193,11 +203,12 @@ printf "env['res.users'].search([('login','=','admin')]).write({'password':'123'
 `bash frontend/scripts/smoke_test.sh` passes 11/11. Optional full UI
 check: `cd frontend/scripts/browser_check && npm install && npx playwright install chromium && node browser_check.mjs`.
 
-**Split-host deployment:** same steps per machine. Backend host `.env`
-carries the `PG*`/`ODOO_ADMIN_PASSWD` keys; frontend host `.env` carries
-only `FRONTEND_API_SECRET` (same value!) + `ODOO_BACKEND_URL=http://<backend-host>:8069`.
-Restrict 8069 ingress to the frontend host (firewall/security group).
-Rotate secrets by editing `.env` on both hosts and restarting both.
+**Split-host deployment:** same steps per machine. Backend host `backend/.env`
+carries the `PG*`/`ODOO_ADMIN_PASSWD`/`FRONTEND_API_SECRET` keys; frontend
+host `frontend/.env` carries only `FRONTEND_API_SECRET` (same value!) +
+`ODOO_BACKEND_URL=http://<backend-host>:8069`. Restrict 8069 ingress to
+the frontend host (firewall/security group). Rotate secrets by editing
+`.env` on both hosts and restarting both.
 
 ## Start / stop / logs
 
@@ -206,24 +217,21 @@ paths (`./addons`, `./odoo/addons`), so cwd matters.
 
 ```bash
 # activate venv (optional; commands below use the venv python directly)
-cd /home/kiserp/workspace/odoo19 && source venv/odoo19/bin/activate
 
-# load secrets/settings for BOTH services (same shell session; each service
-# launched below inherits them). Fail-closed: frontend refuses to start
-# without FRONTEND_API_SECRET, backend /api/* returns 403 when unset.
+# ---- Backend (8069) — source backend/.env from backend/ ----
+cd /home/kiserp/workspace/odoo19-headless/backend
 set -a; source .env; set +a
-
-# ---- Backend (8069) ----
-cd /home/kiserp/workspace/odoo19/backend
-nohup /home/kiserp/workspace/odoo19/venv/odoo19/bin/python3 \
+nohup /home/kiserp/workspace/odoo19-headless/venv/odoo-core/bin/python3 \
   ./odoo/odoo-bin -c console.conf -d odoo19_backend \
-  > /home/kiserp/workspace/odoo19/backend.log 2>&1 &
+  > /home/kiserp/workspace/odoo19-headless/backend.log 2>&1 &
 
 # ---- Frontend (9090) — start after backend is listening ----
-cd /home/kiserp/workspace/odoo19/frontend
-nohup /home/kiserp/workspace/odoo19/venv/frontend19/bin/python3 \
+# source frontend/.env from frontend/ (separate shell; each service loads its own .env)
+cd /home/kiserp/workspace/odoo19-headless/frontend
+set -a; source .env; set +a
+nohup /home/kiserp/workspace/odoo19-headless/venv/odoo-client/bin/python3 \
   frontend_proxy.py -c console.conf \
-  > /home/kiserp/workspace/odoo19/frontend.log 2>&1 &
+  > /home/kiserp/workspace/odoo19-headless/frontend.log 2>&1 &
 ```
 
 Stop:
@@ -240,8 +248,8 @@ Check state:
 
 ```bash
 ss -tlnp | grep -E '8069|9090'          # listening?
-tail -f /home/kiserp/workspace/odoo19/backend.log
-tail -f /home/kiserp/workspace/odoo19/frontend.log
+tail -f /home/kiserp/workspace/odoo19-headless/backend.log
+tail -f /home/kiserp/workspace/odoo19-headless/frontend.log
 bash frontend/scripts/smoke_test.sh     # needs both services up
 ```
 
@@ -249,9 +257,9 @@ Odoo shell (backend):
 
 ```bash
 # note: `shell` is a subcommand and comes FIRST (not after -d)
-cd /home/kiserp/workspace/odoo19/backend
-set -a; source ../.env; set +a
-/home/kiserp/workspace/odoo19/venv/odoo19/bin/python3 \
+cd /home/kiserp/workspace/odoo19-headless/backend
+set -a; source .env; set +a
+/home/kiserp/workspace/odoo19-headless/venv/odoo-core/bin/python3 \
   ./odoo/odoo-bin shell -c console.conf -d odoo19_backend
 ```
 
@@ -300,8 +308,9 @@ frontend restart).
 ## Conventions for agents
 
 1. Check `git status` before editing; there is no commit history yet.
-2. Never edit `venv/odoo19/` or generated dirs (`frontend/sessions/`,
-   `frontend/.cache/`, `frontend/static_sync/`, `*.log`, `odoo_client.json`).
+2. Never edit `venv/odoo-core/` or `venv/odoo-client/` or generated dirs
+   (`frontend/sessions/`, `frontend/.cache/`, `frontend/static_sync/`,
+   `*.log`, `odoo_client.json`).
 3. Keep commands' cwd and relative paths as documented above.
 4. After restarting services, verify with `ss -tlnp` + log tails, and run
    `frontend/scripts/smoke_test.sh` when both are up.
