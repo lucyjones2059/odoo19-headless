@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="web.ModelSelector">
+        <div class="o_model_selector" t-ref="autocomplete_container">
+            <AutoComplete
+                id="props.id"
+                value="props.value || ''"
+                sources="sources"
+                placeholder="this.placeholder"
+                autoSelect="props.autoSelect"
+                autofocus="props.autofocus"
+            />
+            <span class="o_dropdown_button" />
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,9 @@
+# Frontend (9090) dependencies — standalone since todo #14 removed the
+# Odoo framework from the frontend. The proxy itself is stdlib + these:
+#   python3 -m venv venv/frontend19 && venv/frontend19/bin/pip install -r frontend/requirements.txt
+# (the shared venv/odoo19 also works; this list is for a frontend-only venv)
+Werkzeug==3.0.1
+MarkupSafe==2.1.5
+lxml==5.2.1
+libsass==0.22.0
+rjsmin==1.2.0

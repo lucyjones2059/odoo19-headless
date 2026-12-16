@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Sample data for theme testing (noupdate: user edits survive upgrades). -->
+
+    <record id="project_website" model="simple.project">
+        <field name="name">Website Relaunch</field>
+        <field name="color">3</field>
+        <field name="state">ongoing</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="date_start">2026-12-01</field>
+        <field name="date_deadline">2027-01-31</field>
+    </record>
+    <record id="project_mobile" model="simple.project">
+        <field name="name">Mobile App</field>
+        <field name="color">7</field>
+        <field name="state">planning</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="date_start">2027-01-05</field>
+        <field name="date_deadline">2027-03-01</field>
+    </record>
+    <record id="project_internal" model="simple.project">
+        <field name="name">Internal Tools</field>
+        <field name="color">10</field>
+        <field name="state">on_hold</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+
+    <record id="tag_urgent" model="simple.tag">
+        <field name="name">Urgent</field><field name="color">1</field>
+    </record>
+    <record id="tag_design" model="simple.tag">
+        <field name="name">Design</field><field name="color">9</field>
+    </record>
+    <record id="tag_backend" model="simple.tag">
+        <field name="name">Backend</field><field name="color">5</field>
+    </record>
+    <record id="tag_frontend" model="simple.tag">
+        <field name="name">Frontend</field><field name="color">11</field>
+    </record>
+    <record id="tag_bug" model="simple.tag">
+        <field name="name">Bug</field><field name="color">0</field>
+    </record>
+
+    <record id="cat_work" model="simple.category">
+        <field name="name">Work</field>
+    </record>
+    <record id="cat_work_dev" model="simple.category">
+        <field name="name">Development</field>
+        <field name="parent_id" ref="cat_work"/>
+    </record>
+    <record id="cat_work_dev_frontend" model="simple.category">
+        <field name="name">Frontend</field>
+        <field name="parent_id" ref="cat_work_dev"/>
+    </record>
+    <record id="cat_personal" model="simple.category">
+        <field name="name">Personal</field>
+    </record>
+    <record id="cat_personal_health" model="simple.category">
+        <field name="name">Health</field>
+        <field name="parent_id" ref="cat_personal"/>
+    </record>
+
+    <record id="task_design_landing" model="simple.task">
+        <field name="name">Design new landing page</field>
+        <field name="project_id" ref="project_website"/>
+        <field name="tag_ids" eval="[(4, ref('tag_design')), (4, ref('tag_urgent'))]"/>
+        <field name="priority">high</field>
+        <field name="kanban_state">normal</field>
+        <field name="color">3</field>
+        <field name="planned_start">2026-12-15 09:00:00</field>
+        <field name="planned_end">2026-12-15 12:00:00</field>
+        <field name="deadline">2026-12-20</field>
+        <field name="estimate">6.0</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="line_ids" eval="[(0, 0, {'name': 'Wireframe', 'qty': 1.0, 'price_unit': 300.0}), (0, 0, {'name': 'Copywriting', 'qty': 2.0, 'price_unit': 150.0})]"/>
+    </record>
+    <record id="task_fix_login" model="simple.task">
+        <field name="name">Fix login redirect bug</field>
+        <field name="project_id" ref="project_website"/>
+        <field name="tag_ids" eval="[(4, ref('tag_frontend')), (4, ref('tag_bug'))]"/>
+        <field name="priority">high</field>
+        <field name="kanban_state">blocked</field>
+        <field name="color">1</field>
+        <field name="planned_start">2026-12-14 10:00:00</field>
+        <field name="planned_end">2026-12-14 11:00:00</field>
+        <field name="deadline">2026-12-16</field>
+        <field name="estimate">1.5</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+    <record id="task_api_endpoints" model="simple.task">
+        <field name="name">Backend API endpoints</field>
+        <field name="project_id" ref="project_mobile"/>
+        <field name="tag_ids" eval="[(4, ref('tag_backend'))]"/>
+        <field name="priority">normal</field>
+        <field name="kanban_state">normal</field>
+        <field name="planned_start">2027-01-06 09:00:00</field>
+        <field name="planned_end">2027-01-06 17:00:00</field>
+        <field name="deadline">2027-01-20</field>
+        <field name="estimate">16.0</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+    <record id="task_retro" model="simple.task">
+        <field name="name">Team retrospective notes</field>
+        <field name="project_id" ref="project_internal"/>
+        <field name="priority">normal</field>
+        <field name="kanban_state">done</field>
+        <field name="done">1</field>
+        <field name="deadline">2026-12-10</field>
+        <field name="estimate">1.0</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+    <record id="task_migration" model="simple.task">
+        <field name="name">Database migration script</field>
+        <field name="project_id" ref="project_internal"/>
+        <field name="tag_ids" eval="[(4, ref('tag_backend')), (4, ref('tag_urgent'))]"/>
+        <field name="priority">high</field>
+        <field name="kanban_state">normal</field>
+        <field name="planned_start">2026-12-11 09:00:00</field>
+        <field name="planned_end">2026-12-11 13:00:00</field>
+        <field name="deadline">2026-12-12</field>
+        <field name="estimate">4.0</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+    <record id="task_screenshots" model="simple.task">
+        <field name="name">App store screenshots</field>
+        <field name="project_id" ref="project_mobile"/>
+        <field name="tag_ids" eval="[(4, ref('tag_design'))]"/>
+        <field name="priority">low</field>
+        <field name="kanban_state">normal</field>
+        <field name="deadline">2027-02-01</field>
+        <field name="estimate">3.0</field>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+
+</odoo>

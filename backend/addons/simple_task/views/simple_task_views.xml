@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============ TASK views ============ -->
+    <record id="simple_task_view_list" model="ir.ui.view">
+        <field name="name">simple.task.list</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <list string="Tasks">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="priority"/>
+                <field name="deadline"/>
+                <field name="planned_start" optional="hide"/>
+                <field name="estimate" optional="hide"/>
+                <field name="tag_ids" widget="many2many_tags" optional="show"/>
+                <field name="user_id"/>
+                <field name="done"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="simple_task_view_form" model="ir.ui.view">
+        <field name="name">simple.task.form</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <form string="Task">
+                <header>
+                    <field name="kanban_state" widget="statusbar"
+                           statusbar_visible="normal,blocked,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Task">
+                            <field name="name"/>
+                            <field name="project_id"/>
+                            <field name="user_id"/>
+                            <field name="tag_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="priority"/>
+                            <field name="deadline"/>
+                            <field name="planned_start"/>
+                            <field name="planned_end"/>
+                            <field name="estimate"/>
+                            <field name="done"/>
+                        </group>
+                    </group>
+                    <group string="Attachments">
+                        <field name="photo" widget="image"/>
+                        <group>
+                            <field name="document" filename="document_filename"/>
+                            <field name="document_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="subtotal"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description">
+                            <field name="description" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="simple_task_view_kanban" model="ir.ui.view">
+        <field name="name">simple.task.kanban</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <kanban string="Tasks" class="o_kanban_small_card" color="color"
+                    default_group_by="kanban_state">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="user_id"/>
+                <field name="priority"/>
+                <field name="deadline"/>
+                <field name="kanban_state"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="o_kanban_image">
+                                <img t-att-src="'/web/image/res.users/' + record.user_id.raw_value + '/avatar_128'"
+                                     class="o_kanban_image_img" alt="Avatar"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <field name="name" class="fw-bold"/>
+                                <div><field name="project_id"/></div>
+                                <div class="text-muted">
+                                    <field name="deadline" widget="date"/>
+                                    &#183; <field name="priority"/>
+                                </div>
+                                <div class="mt-1">
+                                    <field name="kanban_state" widget="progressbar"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="simple_task_view_calendar" model="ir.ui.view">
+        <field name="name">simple.task.calendar</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <calendar string="Tasks" date_start="planned_start"
+                      date_stop="planned_end" color="color" mode="month">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="user_id"/>
+                <field name="priority"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="simple_task_view_pivot" model="ir.ui.view">
+        <field name="name">simple.task.pivot</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <pivot string="Tasks by Project / Priority">
+                <field name="project_id" type="row"/>
+                <field name="priority" type="col"/>
+                <field name="estimate" type="measure" widget="float"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="simple_task_view_graph" model="ir.ui.view">
+        <field name="name">simple.task.graph</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <graph string="Estimated Hours by Project" type="bar">
+                <field name="project_id" type="row"/>
+                <field name="estimate" type="measure" widget="float"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="simple_task_view_search" model="ir.ui.view">
+        <field name="name">simple.task.search</field>
+        <field name="model">simple.task</field>
+        <field name="arch" type="xml">
+            <search string="Tasks">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="tag_ids"/>
+                <field name="user_id"/>
+                <filter name="not_done" string="Not Done" domain="[('done', '=', False)]"/>
+                <filter name="high" string="High priority" domain="[('priority', '=', 'high')]"/>
+                <filter name="blocked" string="Blocked" domain="[('kanban_state', '=', 'blocked')]"/>
+                <group>
+                    <filter name="group_priority" string="Priority" context="{'group_by': 'priority'}"/>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_tag" string="Tags" context="{'group_by': 'tag_ids'}"/>
+                    <filter name="group_user" string="Assignee" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="simple_task_action" model="ir.actions.act_window">
+        <field name="name">Simple Tasks</field>
+        <field name="res_model">simple.task</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a simple task
+            </p>
+        </field>
+    </record>
+
+    <!-- ============ PROJECT views ============ -->
+    <record id="simple_project_view_list" model="ir.ui.view">
+        <field name="name">simple.project.list</field>
+        <field name="model">simple.project</field>
+        <field name="arch" type="xml">
+            <list string="Projects">
+                <field name="name"/>
+                <field name="color" widget="color"/>
+                <field name="state"/>
+                <field name="user_id"/>
+                <field name="date_start"/>
+                <field name="date_deadline"/>
+                <field name="task_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="simple_project_view_form" model="ir.ui.view">
+        <field name="name">simple.project.form</field>
+        <field name="model">simple.project</field>
+        <field name="arch" type="xml">
+            <form string="Project">
+                <header>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="planning,ongoing,on_hold,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Project">
+                            <field name="name"/>
+                            <field name="user_id"/>
+                            <field name="color" widget="color"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="date_start"/>
+                            <field name="date_deadline"/>
+                            <field name="task_count"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tasks">
+                            <field name="task_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="priority"/>
+                                    <field name="deadline"/>
+                                    <field name="user_id"/>
+                                    <field name="done"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="simple_project_view_kanban" model="ir.ui.view">
+        <field name="name">simple.project.kanban</field>
+        <field name="model">simple.project</field>
+        <field name="arch" type="xml">
+            <kanban string="Projects" class="o_kanban_small_card" color="color">
+                <field name="name"/>
+                <field name="color"/>
+                <field name="state"/>
+                <field name="user_id"/>
+                <field name="date_deadline"/>
+                <field name="task_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="oe_kanban_details">
+                                <field name="name" class="fw-bold"/>
+                                <div><field name="state"/></div>
+                                <div class="text-muted">
+                                    <field name="task_count"/> task(s)
+                                    &#183; <field name="date_deadline" widget="date"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="simple_project_view_search" model="ir.ui.view">
+        <field name="name">simple.project.search</field>
+        <field name="model">simple.project</field>
+        <field name="arch" type="xml">
+            <search string="Projects">
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter name="ongoing" string="Ongoing" domain="[('state', '=', 'ongoing')]"/>
+                <filter name="active_only" string="Active" domain="[('active', '=', True)]"/>
+                <group>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="simple_project_action" model="ir.actions.act_window">
+        <field name="name">Simple Projects</field>
+        <field name="res_model">simple.project</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <!-- ============ TAG views ============ -->
+    <record id="simple_tag_view_list" model="ir.ui.view">
+        <field name="name">simple.tag.list</field>
+        <field name="model">simple.tag</field>
+        <field name="arch" type="xml">
+            <list string="Tags">
+                <field name="name"/>
+                <field name="color" widget="color"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="simple_tag_view_form" model="ir.ui.view">
+        <field name="name">simple.tag.form</field>
+        <field name="model">simple.tag</field>
+        <field name="arch" type="xml">
+            <form string="Tag">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="color" widget="color"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="simple_tag_view_kanban" model="ir.ui.view">
+        <field name="name">simple.tag.kanban</field>
+        <field name="model">simple.tag</field>
+        <field name="arch" type="xml">
+            <kanban string="Tags" class="o_kanban_small_card" color="color">
+                <field name="name"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="oe_kanban_details">
+                                <field name="name" class="fw-bold"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="simple_tag_action" model="ir.actions.act_window">
+        <field name="name">Simple Tags</field>
+        <field name="res_model">simple.tag</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <!-- ============ CATEGORY views ============ -->
+    <record id="simple_category_view_list" model="ir.ui.view">
+        <field name="name">simple.category.list</field>
+        <field name="model">simple.category</field>
+        <field name="arch" type="xml">
+            <list string="Categories">
+                <field name="name"/>
+                <field name="complete_name"/>
+                <field name="parent_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="simple_category_view_form" model="ir.ui.view">
+        <field name="name">simple.category.form</field>
+        <field name="model">simple.category</field>
+        <field name="arch" type="xml">
+            <form string="Category">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="parent_id"/>
+                        <field name="complete_name" readonly="1"/>
+                    </group>
+                    <group string="Subcategories">
+                        <field name="child_ids">
+                            <list>
+                                <field name="name"/>
+                                <field name="complete_name"/>
+                            </list>
+                        </field>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="simple_category_view_search" model="ir.ui.view">
+        <field name="name">simple.category.search</field>
+        <field name="model">simple.category</field>
+        <field name="arch" type="xml">
+            <search string="Categories">
+                <field name="name"/>
+                <field name="parent_id"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="simple_category_action" model="ir.actions.act_window">
+        <field name="name">Simple Categories</field>
+        <field name="res_model">simple.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ============ MENUS ============ -->
+    <menuitem id="simple_task_menu_root"
+              name="Simple Tasks"
+              action="simple_task_action"
+              sequence="600"/>
+    <menuitem id="simple_task_menu_projects"
+              name="Projects"
+              parent="simple_task_menu_root"
+              action="simple_project_action"
+              sequence="10"/>
+    <menuitem id="simple_task_menu_categories"
+              name="Categories"
+              parent="simple_task_menu_root"
+              action="simple_category_action"
+              sequence="20"/>
+    <menuitem id="simple_task_menu_tags"
+              name="Tags"
+              parent="simple_task_menu_root"
+              action="simple_tag_action"
+              sequence="30"/>
+
+</odoo>

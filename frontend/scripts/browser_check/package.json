@@ -1,0 +1,11 @@
+{
+  "name": "browser-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node browser_check.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.57.0"
+  }
+}

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_task">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <div class="page">
+                    <h1>Task Report: <span t-field="doc.name"/></h1>
+                    <table class="table">
+                        <tr>
+                            <th>Project</th>
+                            <td><span t-field="doc.project_id"/></td>
+                        </tr>
+                        <tr>
+                            <th>Priority</th>
+                            <td><span t-field="doc.priority"/></td>
+                        </tr>
+                        <tr>
+                            <th>Deadline</th>
+                            <td><span t-field="doc.deadline"/></td>
+                        </tr>
+                        <tr>
+                            <th>Assignee</th>
+                            <td><span t-field="doc.user_id"/></td>
+                        </tr>
+                        <tr>
+                            <th>Done</th>
+                            <td><span t-field="doc.done"/></td>
+                        </tr>
+                        <tr>
+                            <th>Estimate (hours)</th>
+                            <td><span t-field="doc.estimate"/></td>
+                        </tr>
+                    </table>
+                    <p><span t-field="doc.description"/></p>
+                    <table class="table" t-if="doc.line_ids">
+                        <thead>
+                            <tr>
+                                <th>Line</th>
+                                <th>Qty</th>
+                                <th>Unit Price</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="doc.line_ids" t-as="line">
+                                <td><span t-field="line.name"/></td>
+                                <td><span t-field="line.qty"/></td>
+                                <td><span t-field="line.price_unit"/></td>
+                                <td><span t-field="line.subtotal"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_task" model="ir.actions.report">
+        <field name="name">Task Report</field>
+        <field name="model">simple.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">simple_task.report_task</field>
+        <field name="report_file">simple_task.report_task</field>
+        <field name="print_report_name">'Task - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_simple_task"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

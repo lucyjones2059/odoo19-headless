@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_simple_task_user,simple.task.user,model_simple_task,base.group_user,1,1,1,1
+access_simple_project_user,simple.project.user,model_simple_project,base.group_user,1,1,1,1
+access_simple_tag_user,simple.tag.user,model_simple_tag,base.group_user,1,1,1,1
+access_simple_category_user,simple.category.user,model_simple_category,base.group_user,1,1,1,1
+access_simple_task_line_user,simple.task.line.user,model_simple_task_line,base.group_user,1,1,1,1
